@@ -983,7 +983,7 @@
         .ac-cloud.on { border-color: #10b981; } .ac-cloud span { font-size: 11px; color: #556780; width: 100%; }
         .ac-lbl { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #556780; text-transform: uppercase; margin: 10px 0 4px; }
         #ac-nick, #ac-fav { width: 100%; background: #eff1f4; border: 1px solid #d3d6da; border-radius: 4px; color: #1c1c1c; padding: 10px; font-size: 16px; }
-        .ac-avs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .ac-avs button { font-size: 22px; padding: 6px 0; border-radius: 4px; background: #e8e9ec; border: 2px solid transparent; } .ac-avs button.sel { border-color: #fbbf24; background: #d6d6e2; }
+        .ac-avs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .ac-avs button { font-size: 22px; padding: 6px 0; border-radius: 6px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.12); color:#fff; } .ac-avs button.sel { border-color: #fbbf24; background: rgba(251,191,36,.18); }
         .ac-row { display: flex; gap: 8px; margin-top: 12px; } .ac-row .tr-btn { flex: 1; } .ac-row.wrap { flex-wrap: wrap; } .ac-row.wrap .tr-btn { min-width: 130px; }
         .ac-msg { font-size: 12px; color: #a07403; min-height: 16px; margin-top: 8px; }
         .ac-prof { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; } .ac-prof > div { flex: 1; } .ac-prof b { display: block; font-size: 18px; color: #1c1c1c; }
@@ -2487,6 +2487,7 @@
                     <div class="set-range"><small>Lenta</small><input id="set-speed" type="range" min="0.8" max="1.25" step="0.05"><small>Rápida</small></div></div>
                 <label class="set-row"><span>🎮 Modo 3D <small style="display:block;color:#94a3b8;font-weight:500">Partido en 3D con cámara de TV · si tu celular va lento, desactívalo</small></span><input id="set-3d" type="checkbox" class="set-toggle"></label>
                 <label class="set-row"><span>🗺️ Radar del partido <small style="display:block;color:#94a3b8;font-weight:500">Muestra el mapa chico con la posición de los jugadores</small></span><input id="set-radar" type="checkbox" class="set-toggle"></label>
+                <label class="set-row"><span>📱 Menús como en PC (celular) <small style="display:block;color:#94a3b8;font-weight:500">En el celular, los menús se ven igual que en el computador</small></span><input id="set-vppc" type="checkbox" class="set-toggle"></label>
                 <label class="set-row"><span>🎬 Celebración en 3D <small style="display:block;color:#94a3b8;font-weight:500">Si juegas en 2D, los goles se celebran en 3D y vuelve a 2D para la repetición</small></span><input id="set-celeb3d" type="checkbox" class="set-toggle"></label>
                 <div class="set-row"><span>FOV de cámara <b id="set-fov-val" class="set-val">Normal</b></span>
                     <div class="set-range"><small>Cerca</small><input id="set-fov" type="range" min="0.7" max="1.5" step="0.05"><small>Lejos</small></div></div>
@@ -3276,6 +3277,7 @@
             document.getElementById('set-3d').checked = !!settings.view3d;
             try { document.getElementById('set-celeb3d').checked = settings.celeb3d !== false; } catch (e) {}
             try { document.getElementById('set-radar').checked = settings.showRadar !== false; } catch (e) {}
+            try { document.getElementById('set-vppc').checked = !window.cdnVpOn || window.cdnVpOn(); } catch (e) {}
             document.getElementById('set-fov-val').textContent = settings.fov < 0.9 ? 'Cerca' : (settings.fov > 1.15 ? 'Lejos' : 'Normal');
             document.getElementById('set-music').value = settings.musicVol;
             try { document.getElementById('set-narr').value = settings.narrVol == null ? 0.8 : settings.narrVol; } catch (e) {}
@@ -3413,6 +3415,7 @@
             document.getElementById('set-3d').addEventListener('change', (e) => r3dToggle(e.target.checked));
             document.getElementById('set-celeb3d').addEventListener('change', (e) => { settings.celeb3d = !!e.target.checked; saveSettings(); });
             document.getElementById('set-radar').addEventListener('change', (e) => { settings.showRadar = !!e.target.checked; saveSettings(); });
+            document.getElementById('set-vppc').addEventListener('change', (e) => { try { window.cdnVpSet && window.cdnVpSet(!!e.target.checked); } catch (er) {} });
             document.getElementById('set-fov').addEventListener('input', (e) => { settings.fov = parseFloat(e.target.value); applySettings(); saveSettings(); });
             document.getElementById('set-music').addEventListener('input', (e) => { settings.musicVol = parseFloat(e.target.value); applySettings(); saveSettings(); });
             document.getElementById('set-narr').addEventListener('input', (e) => { settings.narrVol = parseFloat(e.target.value); saveSettings(); });
@@ -9566,7 +9569,7 @@
         // =====================================================================
         // --- NOTAS DE ACTUALIZACIÓN ---
         // =====================================================================
-        const NOTES_VER='2026-12-09-cdn27-v13';
+        const NOTES_VER='2026-12-10-cdn27-v14';
         const UPDATE_NOTES = [
             { v: 'CDN 27 · Release 1.0', tag: 'NUEVO', date: 'Diciembre 2026', sections: [
                 { ic: 'fa-wand-magic-sparkles', t: 'Nueva imagen', items: [
@@ -9576,7 +9579,8 @@
                     ['fa-briefcase', 'Modo Carrera renovado: Central con fecha y noticias, Plantilla con ficha del jugador y Red de traspasos con tarjetas.'],
                     ['fa-font', 'Nueva tipografía para títulos, marcadores y medias.'],
                     ['fa-tv', 'Marcadores tipo TV distintos para cada torneo, con su logo en la esquina y más grandes en PC.'],
-                    ['fa-volume-high', 'Nuevos sonidos al entrar y salir en los botones del menú.'] ] },
+                    ['fa-volume-high', 'Nuevos sonidos al entrar y salir en los botones del menú.'],
+                    ['fa-mobile-screen', 'En celular los menús se ven igual que en PC (se puede desactivar en Ajustes › Visual). En el partido vuelve al tamaño normal.'] ] },
                 { ic: 'fa-microphone', t: 'Narrador y en vivo', items: [
                     ['fa-microphone-lines', 'Narrador en los partidos: dice quién lleva el balón, remates, atajadas, faltas, tarjetas y goles. Volumen en Ajustes › Sonido.'],
                     ['fa-tower-broadcast', 'Copa Fácil en vivo acepta cualquier enlace de copafacil.com (pégalo y presiona Enter).'] ] },
@@ -15986,6 +15990,7 @@ body:has(#pause-menu:not(.hidden)) :is(#hud-bar,#np-wrap,#ref-banner,#fk-hud,#bt
     'set-intro':['Video de introducción','Reproduce la intro de CDN 27 cada vez que abres el juego.'],
     'set-mouse':['Apuntar con el mouse','En PC, los pases y tiros van hacia el cursor. Clic izquierdo pase, clic derecho tiro y clic de la rueda pase filtrado.'],
     'set-3d':['Modo 3D','Juega el partido en 3D con cámara de transmisión. Si tu celular va lento, desactívalo para jugar en 2D.'],
+    'set-vppc':['Menús como en PC','En celulares y tablets, los menús se dibujan con el tamaño de un computador y se achican para caber en la pantalla: textos y botones más chicos, igual que en PC. Durante el partido el juego vuelve al tamaño normal para que los controles táctiles sean cómodos. Desactívalo si prefieres los menús grandes.'],
     'set-radar':['Radar del partido','Muestra u oculta el mapa chico de la esquina con la posición de todos los jugadores.'],
     'set-celeb3d':['Celebración en 3D','Si juegas en 2D, cada gol se celebra con la cámara 3D y una cortinilla, y vuelve a 2D para la repetición. Desactívala si tu equipo va lento.'],
     'set-fov':['Distancia de cámara','Qué tan cerca o lejos se ve la cancha. Más lejos muestra más espacio para pasar.'],
@@ -16080,6 +16085,7 @@ body:has(#pause-menu:not(.hidden)) :is(#hud-bar,#np-wrap,#ref-banner,#fk-hud,#bt
     list.appendChild(mkSec('Asistencias','juego',[rowOf('set-passassist'),rowOf('set-aim')]));
     list.appendChild(mkSec('Cámara','visual',[rowOf('set-3d'),rowOf('set-celeb3d'),rowOf('set-fov')]));
     list.appendChild(mkSec('Pantalla del partido','visual',[rowOf('set-radar')]));
+    try{ list.appendChild(mkSec('Celular y tablet','visual',[rowOf('set-vppc')])); }catch(e){}
     list.appendChild(mkSec('Presentación','visual',[rowOf('set-intro')]));
     if(sKeys){ sKeys.dataset.tab='ctrl'; sKeys.dataset.k='keys'; sKeys.querySelector('.set-sub').textContent='Teclado'; list.appendChild(sKeys); }
     if(sPad){ sPad.dataset.tab='ctrl'; sPad.dataset.k='pad'; sPad.querySelector('.set-sub').textContent='Control'; list.appendChild(sPad); }
@@ -17452,6 +17458,37 @@ body[data-comp="amistoso"] #hud-bar .hud-name{color:#fff !important}
     load('on'); load('off'); play(isBack(b)?'off':'on'); },true);
   document.addEventListener('keydown',e=>{ if(document.body.classList.contains('in-match')) return; const t=e.target; if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
     if(e.key==='Escape') play('off'); else if((e.key==='q'||e.key==='Q'||e.key==='e'||e.key==='E')&&!e.repeat) play('on'); },true);
+})();
+</script>
+
+<script id="cdn27-vp">
+/* ===== Celulares: el menú se ve igual que en PC =====
+   Fuera del partido se dibuja la interfaz con un ancho de PC (y el celular la achica para que quepa entera).
+   Dentro del partido vuelve al tamaño normal del celular para que los controles táctiles queden cómodos. */
+(function(){
+  const meta=document.querySelector('meta[name=viewport]'); if(!meta) return;
+  const NATIVE='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
+  const touch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
+  const phone=()=>touch&&Math.min(screen.width,screen.height)<900;
+  let off=false; try{ off=localStorage.getItem('cdn27_vp_off')==='1'; }catch(e){}
+  function land(){ try{ if(screen.orientation&&screen.orientation.type) return screen.orientation.type.indexOf('landscape')===0; }catch(e){} if(typeof window.orientation==='number') return Math.abs(window.orientation)===90; return screen.width>screen.height; }
+  let cur='';
+  function apply(){
+    let c=NATIVE;
+    if(phone()&&!off&&!document.body.classList.contains('in-match')){
+      const L=Math.max(screen.width,screen.height), S=Math.min(screen.width,screen.height);
+      const w=land()? Math.max(1100,Math.min(1500,Math.round(640*L/S))) : 480;
+      c='width='+w+', user-scalable=no, viewport-fit=cover';
+      document.documentElement.classList.add('vp-pc');
+    } else document.documentElement.classList.remove('vp-pc');
+    if(c!==cur){ cur=c; meta.setAttribute('content',c); setTimeout(()=>{ try{ window.dispatchEvent(new Event('resize')); }catch(e){} },60); }
+  }
+  window.cdnVpSet=v=>{ off=!v; try{ localStorage.setItem('cdn27_vp_off',off?'1':'0'); }catch(e){} apply(); };
+  window.cdnVpOn=()=>!off;
+  const start=()=>{ apply(); new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['class']}); };
+  if(document.body) start(); else document.addEventListener('DOMContentLoaded',start);
+  window.addEventListener('orientationchange',()=>setTimeout(apply,250));
+  try{ screen.orientation&&screen.orientation.addEventListener('change',()=>setTimeout(apply,250)); }catch(e){}
 })();
 </script>
 </body>
