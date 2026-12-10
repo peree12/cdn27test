@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#030712">
-    <meta name="apple-mobile-web-app-title" content="CDN 26">
+    <meta name="apple-mobile-web-app-title" content="CDN 27">
     <link rel="manifest" href="manifest.webmanifest">
     <title>CDN 27 - Fútbol 5 Arcade</title>
     <link rel="icon" type="image/png" href="favicon.png">
@@ -9569,7 +9569,7 @@
         // =====================================================================
         // --- NOTAS DE ACTUALIZACIÓN ---
         // =====================================================================
-        const NOTES_VER='2026-12-10-cdn27-v14';
+        const NOTES_VER='2026-12-10-cdn27-v15';
         const UPDATE_NOTES = [
             { v: 'CDN 27 · Release 1.0', tag: 'NUEVO', date: 'Diciembre 2026', sections: [
                 { ic: 'fa-wand-magic-sparkles', t: 'Nueva imagen', items: [
@@ -9580,7 +9580,9 @@
                     ['fa-font', 'Nueva tipografía para títulos, marcadores y medias.'],
                     ['fa-tv', 'Marcadores tipo TV distintos para cada torneo, con su logo en la esquina y más grandes en PC.'],
                     ['fa-volume-high', 'Nuevos sonidos al entrar y salir en los botones del menú.'],
-                    ['fa-mobile-screen', 'En celular los menús se ven igual que en PC (se puede desactivar en Ajustes › Visual). En el partido vuelve al tamaño normal.'] ] },
+                    ['fa-mobile-screen', 'En celular los menús se ven igual que en PC (se puede desactivar en Ajustes › Visual). En el partido vuelve al tamaño normal.'],
+                    ['fa-people-group', 'Alineaciones nuevas: cancha en perspectiva, suplentes abajo y ficha completa del jugador (partida rápida, torneos, carrera y online).'],
+                    ['fa-mobile-button', 'App de inicio en iPhone y Android: la isla dinámica y el notch ya no tapan nada; en el celular ya no salen teclas del PC; botón Volver grande en Ajustes.'] ] },
                 { ic: 'fa-microphone', t: 'Narrador y en vivo', items: [
                     ['fa-microphone-lines', 'Narrador en los partidos: dice quién lleva el balón, remates, atajadas, faltas, tarjetas y goles. Volumen en Ajustes › Sonido.'],
                     ['fa-tower-broadcast', 'Copa Fácil en vivo acepta cualquier enlace de copafacil.com (pégalo y presiona Enter).'] ] },
@@ -11114,33 +11116,69 @@
             Object.entries(cols).forEach(([g, L]) => L.forEach(x => { const p = team.activeStarters[x.i]; if (!p) return; if (g === 'POR') { if (p.natGK) n++; } else if (posGroup(p.pos || posOf({ ...p, isGK: false })) === g) n++; }));
             return n;
         }
+        function lu3Card(p, team, l, i, gkSlot, slotG) {
+            const c = lu2Info(p, team, gkSlot);
+            const grp = c.pos === 'POR' ? 'POR' : posGroup(c.pos);
+            let fit = '';
+            if (l === 's') fit = gkSlot ? (p.natGK ? 'fit' : 'off') : (!grp ? '' : grp === slotG ? 'fit' : grp === 'POR' ? 'off' : 'near');
+            const sel = lu2.sel && lu2.sel.l === l && lu2.sel.i === i, tgt = lu2.sel && !sel;
+            const en = clamp(Math.round(c.energy == null ? 100 : c.energy), 0, 100);
+            const fitI = fit === 'fit' ? '' : fit === 'off' ? '<span class="lu3-fit off" title="Fuera de puesto">▼</span>' : fit === 'near' ? '<span class="lu3-fit near" title="Puesto parecido">▼</span>' : '';
+            const pos = l === 's' ? (gkSlot ? 'POR' : slotG === 'DEF' ? 'DEF' : 'ATA') : c.pos;
+            const dot = c.pos === 'POR' ? 'gk' : posGroup(c.pos) === 'DEF' ? 'def' : 'atk';
+            return `<div class="lu2-slot lu3-pl ${l === 'b' ? 'bt' : ''} ${fit} ${sel ? 'sel' : ''} ${tgt ? 'tgt' : ''}" data-lu2="${l}" data-i="${i}">
+                ${l === 'b' ? `<span class="lu3-bp"><i class="${dot}"></i>${esc(c.pos)}</span>` : ''}
+                <div class="lu3-ph"><img src="${c.photo}" alt="" draggable="false"></div>
+                <b class="lu3-r">${c.r}</b>${fitI}
+                <i class="lu3-en ${en < 40 ? 'lo' : en < 70 ? 'md' : ''}"><i style="width:${en}%"></i></i>
+                <span class="lu3-nm">${sel ? '<em>' : ''}${esc(surname(c.name))}${sel ? '</em>' : ''}</span>
+                ${l === 's' ? `<span class="lu3-pos">${pos}</span>` : ''}
+            </div>`;
+        }
         function lu2HTML() {
             const T = lu2.teams || { home: homeTeam, away: awayTeam };
             const team = T[lu2.side]; if (!team || !team.activeStarters) return '';
             [...team.activeStarters, ...team.activeBench].forEach(p => { if (p.natGK === undefined) p.natGK = !!p.isGK; });
             const cols = lu2Slots(team);
-            const col = (g) => `<div class="lu2-col c-${g}">${cols[g].map(x => lu2Card(team.activeStarters[x.i], team, 's', x.i, g === 'POR', g)).join('')}</div>`;
-            const tab = (k) => { const t = T[k]; if (!t) return ''; return `<button class="lu2-tab ${lu2.side === k ? 'sel' : ''}" data-lu2tab="${k}"><img src="${t.logo || CDN_CREST()}" alt=""><span><b>${esc(t.name)}</b><small>${k === 'home' ? 'Local' : 'Visita'} · media ${lu2Avg(t)}</small></span></button>`; };
+            const row = (g) => cols[g].length ? `<div class="lu3-row r-${g}">${cols[g].map(x => lu3Card(team.activeStarters[x.i], team, 's', x.i, g === 'POR', g)).join('')}</div>` : '';
+            const tab = (k) => { const t = T[k]; if (!t) return ''; return `<button class="lu2-tab lu3-tab ${lu2.side === k ? 'sel' : ''}" data-lu2tab="${k}"><img src="${t.logo || CDN_CREST()}" alt=""><span>${esc(t.name)}</span></button>`; };
             const selP = lu2.sel ? (lu2.sel.l === 's' ? team.activeStarters : team.activeBench)[lu2.sel.i] : null;
-            let info;
-            if (selP) {
-                const c = lu2Info(selP, team, lu2.sel.l === 's' && selP.isGK);
-                info = `<div class="lu2-info"><img src="${c.photo}" alt=""><div><b>${esc(c.name)}</b><small>${esc(c.pos)} · media ${c.r}${c.natGK ? ' · 🧤 portero' : ''}</small>
-                    <label>Dorsal <input class="lu2-dorsal" type="number" min="1" max="99" value="${c.num || ''}" data-name="${esc(selP.name)}"></label></div>
-                    <p>Toca otra carta (en la cancha o en el banco) para cambiarlos de lugar.</p></div>`;
-            } else info = `<div class="lu2-info empty"><p>👆 Toca una carta y después otra para cambiarlas, o arrástrala encima. ✓ = en su puesto · ⚠ = fuera de puesto.</p></div>`;
-            return `<div class="lu2-tabs">${lu2.host === 'lu2' ? '<button class="lu2-back" data-lu2back="1" title="Cambiar equipos">←</button>' : ''}${tab('home')}${tab('away')}</div>
-                <div class="lu2-main">
-                    <div class="lu2-pitch" style="--rows:${Math.max(2, ...Object.values(cols).map(c => c.length))}">${col('POR')}${col('DEF')}${col('MED')}${col('DEL')}</div>
-                    <div class="lu2-side">
-                        <div class="lu2-summ"><div><small>Media</small><b>${lu2Avg(team)}</b></div><div><small>En su puesto</small><b>${lu2FitN(team)}<i>/5</i></b></div></div>
-                        <div class="lu2-forms">${LU2_FORMS.map(([k, n, d]) => `<button class="${(team.formation || '1-2-1') === k ? 'sel' : ''}" data-lu2f="${k}" title="${d}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
-                        <button class="lu2-auto" data-lu2auto="1">✨ Mejor equipo automático</button>
-                        ${info}
-                        <div class="lu2-bench"><div class="lu2-bh">🪑 Suplentes <small>${team.activeBench.length}</small></div>
-                            <div class="lu2-brow">${team.activeBench.length ? team.activeBench.map((p, i) => lu2Card(p, team, 'b', i, false, null)).join('') : '<div class="lu2-none">Sin suplentes</div>'}</div></div>
+            const showP = selP || [...team.activeStarters].sort((a, b) => (+b.stats || 0) - (+a.stats || 0))[0];
+            const c = lu2Info(showP, team, lu2.sel ? (lu2.sel.l === 's' && showP.isGK) : !!showP.isGK);
+            const h = hashStr(showP.name), en = clamp(Math.round(c.energy == null ? 100 : c.energy), 0, 100);
+            const col = v => v >= 85 ? '#2fe07a' : v >= 75 ? '#9be15d' : v >= 65 ? '#f5b041' : v >= 50 ? '#f39c4a' : '#f0604d';
+            const stars = n => `<span class="lu3-st">${'★'.repeat(n)}<span style="opacity:.22">${'★'.repeat(5 - n)}</span></span>`;
+            const LBL = { RIT: 'Ritmo', TIR: 'Tiros', PAS: 'Pases', REG: 'Regates', DEF: 'Defensa', 'FÍS': 'Físico', EST: 'Estirada', MAN: 'Manejo', SAQ: 'Saque', REF: 'Reflejos', VEL: 'Velocidad', POS: 'Colocación' };
+            const crestT = team.logo || CDN_CREST();
+            const info = `<div class="lu3-info">
+                <div class="lu3-ih"><div class="lu3-iph"><img src="${c.photo}" alt=""></div>
+                    <div class="lu3-iid"><div class="lu3-iov"><b style="color:${col(c.r)}">${c.r}</b><i></i><span>${esc(c.pos)}${c.natGK && c.pos !== 'POR' ? ' · POR' : ''}</span></div>
+                    <div class="lu3-inm">${typeof flagHTML === 'function' ? flagHTML(c.nat) : ''}<b>${esc(surname(c.name)).toUpperCase()}</b></div><small>${esc(c.name)}</small></div>
+                    <img class="lu3-icr" src="${crestT}" alt=""></div>
+                <h4>Información del jugador</h4>
+                <div class="lu3-igrid"><div>
+                    <p><span>Energía</span><b class="en"><i class="fa-solid fa-bolt"></i> ${en} %</b></p>
+                    <p><span>Pierna buena</span><b>${h % 5 === 0 ? 'Izquierda' : 'Derecha'}</b></p>
+                    <p><span>Posición</span><b>${({ POR: 'Portero', DEF: 'Defensa', MED: 'Mediocampo', DEL: 'Delantero', ATA: 'Delantero' })[c.pos] || esc(c.pos)}</b></p>
+                    <p><span>Edad</span><b>${showP.age || 17 + h % 16}</b></p>
+                    <p><span>Dorsal</span><b><input class="lu2-dorsal" type="number" min="1" max="99" value="${c.num || ''}" data-name="${esc(showP.name)}" placeholder="#"></b></p>
+                    <p><span>Filigranas</span><b>${stars(2 + h % 3)}</b></p>
+                    <p><span>Pierna mala</span><b>${stars(2 + (h >> 3) % 3)}</b></p>
+                </div><div>${c.stats.map(([v, l]) => `<p><span>${LBL[l] || l}</span><b style="color:${col(v)}">${v}</b></p>`).join('')}</div></div>
+                <p class="lu3-hint">${selP ? 'Toca otro jugador (en la cancha o en suplentes) para cambiarlos de lugar.' : 'Toca un jugador y después otro para cambiarlos, o arrástralo encima.'}</p></div>`;
+            return `<div class="lu3">
+                <div class="lu3-top"><span class="lu3-lg">${window.CDN_BALL ? `<img src="${window.CDN_BALL}" alt="">` : ''}</span>${lu2.host === 'lu2' ? '<button class="lu2-back lu3-back" data-lu2back="1" title="Cambiar equipos"><i class="fa-solid fa-arrow-left"></i></button>' : ''}<h3>Dirección del equipo</h3><i class="lu3-div"></i>
+                    <div class="lu3-tabs">${tab('home')}${tab('away')}</div>
+                    <div class="lu3-summ"><span>Media <b>${lu2Avg(team)}</b></span><span>En su puesto <b>${lu2FitN(team)}/5</b></span></div></div>
+                <div class="lu3-main">
+                    <div class="lu3-left">
+                        <div class="lu3-pitch"><div class="lu3-lines"></div>${row('DEL')}${row('MED')}${row('DEF')}${row('POR')}</div>
+                        <div class="lu3-forms">${LU2_FORMS.map(([k, n, d]) => `<button class="${(team.formation || '1-2-1') === k ? 'sel' : ''}" data-lu2f="${k}" title="${d}"><b>${n}</b><small>${d}</small></button>`).join('')}<button class="lu3-auto" data-lu2auto="1"><i class="fa-solid fa-wand-magic-sparkles"></i> Mejor equipo</button></div>
+                        <div class="lu3-bench"><h4>Suplentes <small>${team.activeBench.length}</small></h4>
+                            <div class="lu3-bgrid">${team.activeBench.length ? team.activeBench.map((p, i) => lu3Card(p, team, 'b', i, false, null)).join('') : '<div class="lu2-none">Sin suplentes</div>'}</div></div>
                     </div>
-                </div>`;
+                    ${info}
+                </div></div>`;
         }
         function lu2Render() {
             const el = document.getElementById(lu2.host || 'lu2'); if (!el) return;
@@ -15267,6 +15305,7 @@
         (function () {
             var tips = ['Usa Q y E para cambiar de pestaña.', 'En Fútbol 5 solo hay dos posiciones: Ataque y Defensa.', 'Los jugadores de la GEN 26 ahora son cartas Ícono en Club Estelar.', 'Juega online con tus amigos en salas de hasta 5 vs 5.', 'Puedes activar la vista 3D en Ajustes.', 'La Supercopa Numantina abre cada temporada.'];
             var i = 0;
+            if (document.documentElement.classList.contains('touch-ui') || matchMedia('(pointer:coarse)').matches) { tips = tips.filter(function (t) { return !/\bQ y E\b|tecla/i.test(t); }); tips.push('En el partido, el botón CAMBIAR te da el control de otro jugador.'); try { var e0 = document.getElementById('h27-tip-t'); if (e0) e0.textContent = tips[0]; } catch (e) {} }
             setInterval(function () {
                 var el = document.getElementById('h27-tip-t'); if (!el || document.hidden) return;
                 el.style.opacity = 0; setTimeout(function () { i = (i + 1) % tips.length; el.textContent = tips[i]; el.style.opacity = 1; }, 350);
@@ -16103,6 +16142,7 @@ body:has(#pause-menu:not(.hidden)) :is(#hud-bar,#np-wrap,#ref-banner,#fk-hud,#bt
     // cabecera
     const top=document.createElement('div'); top.className='s27-top';
     top.innerHTML='<i class="fa-solid fa-gear s27-gear"></i><div class="s27-h">Ajustes del juego</div><div class="s27-sep"></div><div class="s27-tabs">'+TABS.map(t=>'<button type="button" class="s27-tab" data-t="'+t.id+'">'+t.name+'</button>').join('')+'</div><div class="s27-ver">CDN 27 · RELEASE 1.0</div>';
+    try{ const xb=document.createElement('button'); xb.type='button'; xb.className='s27-x'; xb.setAttribute('aria-label','Volver'); xb.innerHTML='<i class="fa-solid fa-arrow-left"></i><span>Volver</span>'; xb.onclick=()=>{ if(closeBtn) closeBtn.click(); else { const sp=document.getElementById('settings-panel'); sp&&sp.classList.add('hidden'); } }; top.appendChild(xb); }catch(e){}
     const body=document.createElement('div'); body.className='s27-body';
     const desc=document.createElement('div'); desc.className='s27-desc';
     desc.innerHTML='<div class="s27-dt"></div><div class="s27-dd"></div><div class="s27-dv"></div><div class="s27-art"><i></i><span></span></div>';
@@ -17462,34 +17502,187 @@ body[data-comp="amistoso"] #hud-bar .hud-name{color:#fff !important}
 </script>
 
 <script id="cdn27-vp">
-/* ===== Celulares: el menú se ve igual que en PC =====
+/* ===== Celulares: el menú se ve igual que en PC + respeta la isla dinámica / notch =====
    Fuera del partido se dibuja la interfaz con un ancho de PC (y el celular la achica para que quepa entera).
-   Dentro del partido vuelve al tamaño normal del celular para que los controles táctiles queden cómodos. */
+   Dentro del partido vuelve al tamaño normal del celular para que los controles táctiles queden cómodos.
+   La zona de la isla dinámica / notch / barra de gestos se mide en tamaño real y se respeta en los dos modos. */
 (function(){
   const meta=document.querySelector('meta[name=viewport]'); if(!meta) return;
   const NATIVE='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
   const touch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
+  if(touch&&matchMedia('(hover:none)').matches) document.documentElement.classList.add('touch-ui');
   const phone=()=>touch&&Math.min(screen.width,screen.height)<900;
   let off=false; try{ off=localStorage.getItem('cdn27_vp_off')==='1'; }catch(e){}
   function land(){ try{ if(screen.orientation&&screen.orientation.type) return screen.orientation.type.indexOf('landscape')===0; }catch(e){} if(typeof window.orientation==='number') return Math.abs(window.orientation)===90; return screen.width>screen.height; }
-  let cur='';
+  // medir env(safe-area-inset-*) tal como lo entrega el navegador en este momento
+  let probe=null;
+  function envNow(){ if(!probe){ probe=document.createElement('div'); probe.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(probe); }
+    const c=getComputedStyle(probe); return {t:parseFloat(c.paddingTop)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,l:parseFloat(c.paddingLeft)||0}; }
+  const nat={}; // zona segura real (tamaño del celular) por orientación
+  function nativeFor(isL){ const k=isL?'L':'P'; if(nat[k]) return nat[k]; const o=nat[isL?'P':'L']; if(!o) return {t:0,r:0,b:0,l:0};
+    const I=Math.max(o.t,o.l,o.r); return isL?{t:0,l:I,r:I,b:Math.min(21,o.b)}:{t:I,l:0,r:0,b:Math.max(o.b,I?34:0)}; }
+  let cur='', tm=0;
+  function insets(){ const root=document.documentElement;
+    if(!root.classList.contains('vp-pc')){ root.classList.remove('vp-inset'); return; }
+    const isL=land(), L=Math.max(screen.width,screen.height), S=Math.min(screen.width,screen.height);
+    const k=innerWidth/(isL?L:S), need=nativeFor(isL), have=envNow(), ex={};
+    ['t','r','b','l'].forEach(z=>{ ex[z]=Math.max(0,Math.round(need[z]*k-have[z])); });
+    const any=ex.t+ex.r+ex.b+ex.l>1;
+    root.style.setProperty('--sx-t',ex.t+'px'); root.style.setProperty('--sx-r',ex.r+'px'); root.style.setProperty('--sx-b',ex.b+'px'); root.style.setProperty('--sx-l',ex.l+'px');
+    root.classList.toggle('vp-inset',any); }
   function apply(){
-    let c=NATIVE;
+    let c=NATIVE; const root=document.documentElement;
     if(phone()&&!off&&!document.body.classList.contains('in-match')){
       const L=Math.max(screen.width,screen.height), S=Math.min(screen.width,screen.height);
       const w=land()? Math.max(1100,Math.min(1500,Math.round(640*L/S))) : 480;
       c='width='+w+', user-scalable=no, viewport-fit=cover';
-      document.documentElement.classList.add('vp-pc');
-    } else document.documentElement.classList.remove('vp-pc');
+      root.classList.add('vp-pc');
+    } else root.classList.remove('vp-pc');
     if(c!==cur){ cur=c; meta.setAttribute('content',c); setTimeout(()=>{ try{ window.dispatchEvent(new Event('resize')); }catch(e){} },60); }
+    clearTimeout(tm); tm=setTimeout(()=>{ if(c===NATIVE){ nat[land()?'L':'P']=envNow(); } insets(); },350);
   }
   window.cdnVpSet=v=>{ off=!v; try{ localStorage.setItem('cdn27_vp_off',off?'1':'0'); }catch(e){} apply(); };
   window.cdnVpOn=()=>!off;
-  const start=()=>{ apply(); new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['class']}); };
+  const start=()=>{ nat[land()?'L':'P']=envNow();      // al abrir, la página aún está a tamaño real: se mide la isla/notch
+    apply(); new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['class']}); };
   if(document.body) start(); else document.addEventListener('DOMContentLoaded',start);
-  window.addEventListener('orientationchange',()=>setTimeout(apply,250));
-  try{ screen.orientation&&screen.orientation.addEventListener('change',()=>setTimeout(apply,250)); }catch(e){}
+  const reo=()=>setTimeout(()=>{ if(cur===NATIVE) nat[land()?'L':'P']=envNow(); apply(); },300);
+  window.addEventListener('orientationchange',reo);
+  try{ screen.orientation&&screen.orientation.addEventListener('change',reo); }catch(e){}
+  window.addEventListener('resize',()=>{ clearTimeout(tm); tm=setTimeout(()=>{ if(cur===NATIVE&&!document.documentElement.classList.contains('vp-pc')) nat[land()?'L':'P']=envNow(); insets(); },250); });
 })();
 </script>
+<style id="cdn27-safe">
+/* Ajustes: botón Volver grande arriba a la derecha (fácil de tocar en celular) */
+html body #settings-panel#settings-panel.s27 .s27-x{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px !important;border-radius:22px !important;background:#FFD600 !important;color:#00122E !important;border:0 !important;font:800 15px 'Rajdhani',sans-serif !important;letter-spacing:.03em;flex:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+html body #settings-panel#settings-panel.s27 .s27-x i{font-size:15px}
+html body #settings-panel#settings-panel.s27 .s27-top .s27-ver:not([style*=none]) + .s27-x{margin-left:16px}
+html.touch-ui body #settings-panel#settings-panel.s27 .s27-x{height:48px;padding:0 22px !important;font-size:17px !important}
+html.touch-ui body #settings-panel#settings-panel.s27 .s27-foot button{min-height:44px;padding:0 16px !important;border:1px solid rgba(255,255,255,.25) !important;border-radius:22px !important}
+
+/* En celular/tablet no se muestran las teclas del computador */
+html.touch-ui :is(.fc-kb,.pk28-kb,.fm-hint,.fm-qe,.tu28-keys,#pm-hints,.s27-foot kbd,.h27-qe){display:none !important}
+html.touch-ui #menu-career .fc-foot span:not(.fc-me){display:none !important}
+html.touch-ui #menu-career .fc-foot{background:none !important}
+
+/* Con los menús "como PC", si el celular no agranda la zona segura, se corre todo para que la isla dinámica no tape nada */
+html.vp-pc.vp-inset body{position:fixed !important;top:var(--sx-t,0px) !important;right:var(--sx-r,0px) !important;bottom:var(--sx-b,0px) !important;left:var(--sx-l,0px) !important;width:auto !important;height:auto !important;transform:translateZ(0)}
+html.vp-pc.vp-inset{background:#030712}
+/* botones sueltos de las esquinas también respetan la isla en cualquier modo */
+#btn-fullscreen,#btn-fs,#fs-btn,.fs-btn{top:max(10px,env(safe-area-inset-top)) !important;right:max(10px,env(safe-area-inset-right)) !important}
+html body #menu-main#menu-main .fm-top{padding-left:max(0px,calc(env(safe-area-inset-left) - 16px));padding-right:max(0px,calc(env(safe-area-inset-right) - 16px))}
+</style>
+
+<style id="cdn27-accdark">
+/* CDN Sports: partidas en la nube, ranuras y pestañas siempre oscuras y legibles */
+html body #account-panel .ac-save,html body #account-panel .ac-gline,html body #account-panel .ac-gsetup{background:rgba(0,18,46,.75) !important;border:1px solid rgba(120,170,255,.3) !important;color:#E6ECF7 !important}
+html body #account-panel .ac-save b{color:#fff !important}
+html body #account-panel .ac-save span{color:#B7C3D9 !important}
+html body #account-panel .ac-save small{color:#8EA0BD !important}
+html body #account-panel .ac-gline *,html body #account-panel .ac-gsetup *:not(input):not(button){color:#E6ECF7 !important}
+html body #account-panel .ac-atabs button{background:rgba(255,255,255,.06) !important;border:1px solid rgba(255,255,255,.18) !important;color:#C9D4E6 !important}
+html body #account-panel .ac-atabs button.sel{background:#FFD600 !important;border-color:#FFD600 !important;color:#00122E !important}
+html body #account-panel .tr-btn[disabled],html body #account-panel button:disabled{opacity:.45 !important;filter:saturate(.6);cursor:not-allowed}
+html body #account-panel .ac-check{color:#E6ECF7 !important}
+html body #account-panel .ac-cur{color:#C9D4E6 !important}
+html body #account-panel .ac-gbtn{background:#fff !important;color:#1f1f1f !important}
+html body #account-panel .ac-sbtn .tr-btn:not(.pri){background:rgba(255,255,255,.08) !important;color:#fff !important;border:1px solid rgba(255,255,255,.2) !important}
+</style>
+
+<style id="cdn27-lu3">
+/* ===== Alineaciones estilo "Dirección del equipo" (cancha en perspectiva, suplentes abajo, ficha a la derecha) ===== */
+.lu3{display:flex;flex-direction:column;gap:12px;color:#e6ebf2;font-family:'Rajdhani',sans-serif;width:100%}
+.lu3-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.lu3-lg{width:46px;height:46px;flex:none}.lu3-lg img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+html body .lu3 .lu3-back{width:40px;height:40px;border-radius:50% !important;background:rgba(255,255,255,.08) !important;border:1px solid rgba(255,255,255,.2) !important;color:#fff !important;display:grid;place-items:center;padding:0 !important}
+.lu3-top h3{font:800 28px/1 'CDN Display','Rajdhani',sans-serif;color:#fff;margin:0;letter-spacing:.01em}
+.lu3-div{width:1px;height:30px;background:rgba(255,255,255,.22)}
+.lu3-tabs{display:flex;gap:6px}
+html body .lu3 .lu3-tab{display:flex;align-items:center;gap:8px;background:none !important;border:0 !important;box-shadow:none !important;color:#8d99a8 !important;font:700 18px 'CDN Display','Rajdhani',sans-serif !important;padding:6px 10px !important;border-radius:6px !important;position:relative;clip-path:none !important;min-width:0}
+html body .lu3 .lu3-tab img{width:26px;height:26px;object-fit:contain;opacity:.6}
+html body .lu3 .lu3-tab.sel{color:#fff !important}html body .lu3 .lu3-tab.sel img{opacity:1}
+html body .lu3 .lu3-tab.sel::after{content:'';position:absolute;left:10px;right:10px;bottom:-2px;height:3px;border-radius:2px;background:#FFD600}
+.lu3-summ{margin-left:auto;display:flex;gap:16px;font:600 14px 'Rajdhani',sans-serif;color:#8d99a8}
+.lu3-summ b{color:#fff;font:800 18px 'CDN Display','Rajdhani',sans-serif;margin-left:4px}
+.lu3-main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.9fr);gap:18px;align-items:start}
+.lu3-left{display:flex;flex-direction:column;gap:10px;min-width:0}
+.lu3-pitch{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:10px 6% 6px;min-height:clamp(300px,52vh,470px);background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 560' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='rgba(255,255,255,.22)' stroke-width='2.5'%3E%3Cpath d='M150 8 H850 L992 552 H8 Z'/%3E%3Cpath d='M60 300 H940'/%3E%3Cellipse cx='500' cy='300' rx='120' ry='42'/%3E%3Cpath d='M330 8 L318 110 H682 L670 8'/%3E%3Cpath d='M420 8 L416 46 H584 L580 8'/%3E%3Cpath d='M260 552 L282 420 H718 L740 552'/%3E%3Cpath d='M380 552 L388 494 H612 L620 552'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat,radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.05),transparent 70%)}
+.lu3-row{display:flex;justify-content:space-evenly;align-items:flex-end;gap:6px;position:relative;z-index:1}
+.lu3-row.r-MED{padding:0 8%}.lu3-row.r-DEF{padding:0 4%}
+html body .lu3 .lu3-pl{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;width:104px;cursor:grab;touch-action:none;transition:transform .12s;background:none !important;border:0 !important}
+.lu3-ph{width:62px;height:62px;border-radius:50% 50% 8px 8px;overflow:hidden;background:linear-gradient(#3a4452,#1f2630);box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.lu3-ph img{width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.lu3-r{position:absolute;left:calc(50% + 30px);top:28px;font:800 19px/1 'CDN Display','Rajdhani',sans-serif;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.lu3-fit{position:absolute;left:calc(50% + 32px);top:10px;font-size:13px;line-height:1;color:#e0567f}.lu3-fit.near{color:#f5b041}
+.lu3-en{display:block;width:84px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:3px;overflow:hidden}
+.lu3-en i{display:block;height:100%;background:#2fbf5b}.lu3-en.md i{background:#f5b041}.lu3-en.lo i{background:#f0604d}
+.lu3-nm{font:700 15px/1.1 'Rajdhani',sans-serif;color:#fff;margin-top:3px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.lu3-nm em{font-style:normal;background:#f4f6f8;color:#111827;border-radius:11px;padding:1px 10px}
+.lu3-pos{font:700 10px 'Rajdhani',sans-serif;color:#8d99a8;letter-spacing:.06em}
+html body .lu3 .lu3-pl.sel .lu3-ph{outline:3px solid #FFD600;outline-offset:2px}
+html body .lu3 .lu3-pl.tgt .lu3-ph{box-shadow:0 0 0 2px rgba(255,214,0,.5),0 6px 14px rgba(0,0,0,.35)}
+html body .lu3 .lu3-pl.over .lu3-ph{outline:3px dashed #fff;outline-offset:2px}
+html body .lu3 .lu3-pl.drag{opacity:.35}
+html body .lu3 .lu3-pl:hover{transform:translateY(-2px)}
+.lu3-forms{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+html body .lu3 .lu3-forms button{background:rgba(31,37,46,.92) !important;border:1px solid rgba(255,255,255,.1) !important;color:#c3ccd7 !important;border-radius:8px !important;padding:5px 12px !important;display:flex;flex-direction:column;align-items:center;line-height:1.05;clip-path:none !important}
+html body .lu3 .lu3-forms button b{font:800 16px 'CDN Display','Rajdhani',sans-serif;color:#fff}
+html body .lu3 .lu3-forms button small{font:600 10px 'Rajdhani',sans-serif;color:#8d99a8}
+html body .lu3 .lu3-forms button.sel{border-color:#FFD600 !important;box-shadow:inset 0 0 0 1px #FFD600}
+html body .lu3 .lu3-forms .lu3-auto{flex-direction:row;gap:6px;background:#FFD600 !important;border-color:#FFD600 !important;color:#00122E !important;font:800 14px 'Rajdhani',sans-serif !important}
+.lu3-bench{background:rgba(31,37,46,.94);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:12px 16px}
+.lu3-bench h4,.lu3-info h4{font:700 18px 'Rajdhani',sans-serif;color:#fff;margin:0 0 8px}
+.lu3-bench h4 small{color:#8d99a8;font-size:13px;margin-left:6px}
+.lu3-bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 14px;max-height:210px;overflow-y:auto}
+html body .lu3 .lu3-pl.bt{width:auto;display:grid;grid-template-columns:auto 52px auto;grid-template-rows:auto auto auto;align-items:end;column-gap:6px;padding:0 2px}
+html body .lu3 .lu3-pl.bt .lu3-bp{grid-column:1;grid-row:1;font:700 13px 'Rajdhani',sans-serif;color:#dfe5ec;display:flex;align-items:center;gap:4px;padding-bottom:6px}
+.lu3-bp i{width:7px;height:7px;border-radius:50%;border:1.5px solid #2fbf5b;display:inline-block}.lu3-bp i.def{border-color:#4aa3ff}.lu3-bp i.gk{border-color:#f5b041;background:#f5b041}
+html body .lu3 .lu3-pl.bt .lu3-ph{grid-column:2;grid-row:1;width:52px;height:52px;margin:0 auto}
+html body .lu3 .lu3-pl.bt .lu3-r{position:static;grid-column:3;grid-row:1;font-size:20px;padding-bottom:4px;text-align:right}
+html body .lu3 .lu3-pl.bt .lu3-fit{display:none}
+html body .lu3 .lu3-pl.bt .lu3-en{grid-column:1/4;grid-row:2;width:100%}
+html body .lu3 .lu3-pl.bt .lu3-nm{grid-column:1/4;grid-row:3;text-align:center;max-width:none;font-size:14px}
+.lu3-info{background:rgba(31,37,46,.94);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:18px 20px;position:sticky;top:8px}
+.lu3-ih{display:flex;align-items:flex-end;gap:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.14)}
+.lu3-iph{width:96px;height:96px;flex:none;border-radius:50% 50% 10px 10px;overflow:hidden;background:linear-gradient(#3a4452,#252c36)}
+.lu3-iph img{width:100%;height:100%;object-fit:cover}
+.lu3-iid{flex:1;min-width:0}
+.lu3-iov{display:flex;align-items:center;gap:8px}.lu3-iov b{font:800 34px/1 'CDN Display','Rajdhani',sans-serif}.lu3-iov i{width:1px;height:20px;background:rgba(255,255,255,.3)}.lu3-iov span{font:700 16px 'Rajdhani',sans-serif;color:#c3ccd7}
+.lu3-inm{display:flex;align-items:center;gap:8px;margin-top:4px}.lu3-inm b{font:800 26px/1 'CDN Display','Rajdhani',sans-serif;color:#fff;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lu3-inm .cr-flag{width:24px;height:16px;flex:none}
+.lu3-iid small{color:#8d99a8;font:600 13px 'Rajdhani',sans-serif}
+.lu3-icr{width:46px;height:46px;object-fit:contain;flex:none;align-self:center}
+.lu3-info h4{text-align:center;margin:12px 0 6px}
+.lu3-igrid{display:grid;grid-template-columns:1.15fr 1fr;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:8px}
+.lu3-igrid > div + div{border-left:1px solid rgba(255,255,255,.14);padding-left:16px}
+.lu3-igrid p{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0;padding:6px 12px 6px 0;font:600 15px 'Rajdhani',sans-serif;color:#9aa6b5}
+.lu3-igrid p b{font:700 16px 'Rajdhani',sans-serif;color:#fff;text-align:right}
+.lu3-igrid > div + div p b{font:800 18px 'CDN Display','Rajdhani',sans-serif}
+.lu3-igrid b.en{color:#2fe07a !important}
+.lu3-st{color:#e8d48a;letter-spacing:1px}.lu3-st i{font-style:normal;color:rgba(255,255,255,.2)}
+html body .lu3 .lu2-dorsal{width:56px;background:#1b2129 !important;border:1px solid rgba(255,255,255,.18) !important;color:#fff !important;border-radius:6px;padding:2px 6px;text-align:center;font:700 15px 'Rajdhani',sans-serif}
+.lu3-hint{margin:10px 0 0;font:600 13px 'Rajdhani',sans-serif;color:#8d99a8;text-align:center}
+.lu3 .lu2-none{color:#8d99a8;font:600 14px 'Rajdhani',sans-serif}
+
+/* contenedor de la alineación (partida rápida / torneo) a pantalla completa y oscuro */
+html body #ui-layer #menu-lineup#menu-lineup:has(.lu3){max-width:1440px !important;width:100% !important;background:transparent !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;padding:8px 22px 18px !important;clip-path:none !important}
+html body #ui-layer #menu-lineup#menu-lineup:has(.lu3)::before,html body #ui-layer #menu-lineup#menu-lineup:has(.lu3)::after{display:none !important}
+html body #ui-layer #menu-lineup#menu-lineup:has(.lu3) > div:first-child{display:none !important}
+body:has(#menu-lineup:not(.hidden) .lu3) #ui-layer{background:radial-gradient(1200px 520px at 78% -10%,rgba(41,121,140,.35),transparent 60%),radial-gradient(900px 600px at 0% 110%,rgba(13,71,161,.35),transparent 60%),linear-gradient(160deg,#1a222c 0%,#121820 55%,#0c1117 100%) !important}
+html body #ui-layer #menu-lineup:has(.lu3) #btn-start-match{max-width:420px;margin-left:auto;border-radius:26px !important;background:#FFD600 !important;color:#00122E !important;box-shadow:0 8px 24px rgba(0,0,0,.35) !important;clip-path:none !important}
+html body #ui-layer .lu3 .lu2-tab.lu3-tab{background:none !important;border:0 !important;box-shadow:none !important;color:#8d99a8 !important;clip-path:none !important;padding:6px 10px !important;max-width:none !important}
+html body #ui-layer .lu3 .lu2-tab.lu3-tab.sel{color:#fff !important;background:none !important}
+html body #ui-layer .lu3 .lu2-tab.lu3-tab span{font:700 19px 'CDN Display','Rajdhani',sans-serif !important;color:inherit !important;white-space:nowrap}
+html body #ui-layer .lu3 .lu3-st i{color:rgba(255,255,255,.2) !important}
+html body #ui-layer .lu3 .lu3-st{color:#e8d48a !important}
+.lu3-r{left:calc(50% + 34px) !important}
+
+/* alineaciones de la sala online: mismo estilo oscuro */
+html body #lu2-net-wrap{background:rgba(6,10,16,.82) !important;backdrop-filter:blur(6px)}
+html body #lu2-net-wrap .lu2-net-card{background:linear-gradient(160deg,#1a222c,#0f141b) !important;border-top:4px solid #FFD600 !important;border-radius:14px;color:#e6ebf2;padding:14px 18px max(14px,env(safe-area-inset-bottom)) !important}
+html body #lu2-net-wrap .lu2-net-h b{color:#fff !important;font-family:'CDN Display','Rajdhani',sans-serif !important;font-size:20px !important}
+html body #ui-layer .lu3 .lu3-tabs,html body .lu3 .lu3-tabs{gap:14px}
+@media (max-width:900px){.lu3-main{grid-template-columns:1fr}.lu3-info{position:static}.lu3-summ{margin-left:0;width:100%}.lu3-top h3{font-size:22px}.lu3-div{display:none}html body .lu3 .lu3-pl{width:78px}.lu3-ph{width:50px;height:50px}.lu3-r{left:calc(50% + 24px);top:22px;font-size:16px}.lu3-en{width:64px}.lu3-nm{font-size:13px;max-width:80px}.lu3-pitch{min-height:300px}.lu3-bgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
+</style>
 </body>
 </html>
