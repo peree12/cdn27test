@@ -1,0 +1,27 @@
+CDN 27 · Fútbol 5 Arcade — archivos completos para GitHub Pages
+====================================================================
+
+Cómo subirlo
+1. Sube TODO el contenido de esta carpeta (no la carpeta en sí) a la raíz del repositorio nuevo.
+2. En GitHub: Settings › Pages › Source: "Deploy from a branch" › rama main › carpeta / (root) › Save.
+3. Espera 1–2 minutos y abre https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/
+
+Qué usa el juego para funcionar
+- index.html ............ el juego completo (fotos de jugadores, escudos, logos y fuentes ya van dentro)
+- manifest.webmanifest, sw.js, favicon.png, icon-*.png ... instalar como app y modo sin internet
+- relay.json ............ servidor de las salas online
+- assets/music/ ......... canciones (titulo.mp3 es la canción de la pantalla de inicio)
+- assets/sfx/ambiente.mp3  sonido de la hinchada
+- assets/img/ ........... fondos y logo de la Supercopa
+- assets/lib/three.min.js  gráficos 3D
+- assets/video/intro.mp4 . video de introducción
+
+Copias para ti (el juego NO las necesita, ya están dentro de index.html)
+- imagenes/jugadores/ ........... fotos de los jugadores (Copa Fácil)
+- imagenes/jugadores_recortes/ .. recortes sin fondo de los jugadores del menú
+- imagenes/escudos/ ............. escudos de los equipos
+- imagenes/torneos/ ............. logos de Liga CDA, Copa CDA, Supercopa y Club Estelar
+- imagenes/logos/ ............... logo CDN 27 y emblema de la pelota
+- imagenes/menu_y_fondos/ ....... fondos del menú, sobres y tutorial
+- assets/sfx/originales/ ........ sonidos originales que enviaste (botones, gol, silbato, patada)
+- logo_cdn27.png, logo_club_estelar.png, emblema_cdn.png, escudo_atletico_nete.png
